@@ -22,6 +22,7 @@ object DatabaseMigrations {
             migration_39_40, migration_40_41, migration_41_42, migration_42_43,
             migration_82_83, migration_98_99, migration_99_100,
             migration_102_103, migration_123_124, migration_124_125, migration_127_128,
+            migration_136_138, migration_137_138,
         )
     }
 
@@ -897,5 +898,44 @@ object DatabaseMigrations {
             db.execSQL("DROP TABLE highlightRules")
             db.execSQL("ALTER TABLE highlightRules_r56 RENAME TO highlightRules")
         }
+    }
+
+    /**
+     * 137 → 138：本 fork 的 book_ratings（书籍维度评分）接在上游 137 之后。
+     */
+    private val migration_137_138 = object : Migration(137, 138) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            createBookRatings(db)
+        }
+    }
+
+    /**
+     * 136 → 138：本 fork 自己的老库直升。
+     *
+     * 本 fork 的 136 = 上游 135 + book_ratings，与上游的 136 不是同一份 schema。
+     * 升级时要补上上游 136 的 books.seriesId / seriesOrder 和 137 的 book_series；
+     * book_ratings 在 136 就已存在，建表语句用 IF NOT EXISTS 保证幂等。
+     */
+    private val migration_136_138 = object : Migration(136, 138) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `books` ADD COLUMN `seriesId` TEXT")
+            db.execSQL("ALTER TABLE `books` ADD COLUMN `seriesOrder` INTEGER NOT NULL DEFAULT 0")
+            db.execSQL(
+                """CREATE TABLE IF NOT EXISTS `book_series` (
+                    `name` TEXT NOT NULL, `cover` TEXT, PRIMARY KEY(`name`))"""
+            )
+            createBookRatings(db)
+        }
+    }
+
+    private fun createBookRatings(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS `book_ratings` (
+                `ratingKey` TEXT NOT NULL, `bookName` TEXT NOT NULL,
+                `bookAuthor` TEXT NOT NULL DEFAULT '', `bookUrl` TEXT NOT NULL DEFAULT '',
+                `levelId` TEXT NOT NULL DEFAULT '', `scoresJson` TEXT NOT NULL DEFAULT '{}',
+                `notesJson` TEXT NOT NULL DEFAULT '{}', `updatedAt` INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY(`ratingKey`))"""
+        )
     }
 }

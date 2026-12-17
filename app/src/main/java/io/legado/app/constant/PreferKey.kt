@@ -212,6 +212,9 @@ object PreferKey {
     const val swipeToAddBookmark = "swipeToAddBookmark"
     const val bookmarkBadgeImage = "bookmarkBadgeImage"
     const val bookmarkBadgeSize = "bookmarkBadgeSize"
+    const val bookmarkBadgePosition = "bookmarkBadgePosition"
+    const val bookmarkBadgeOffsetX = "bookmarkBadgeOffsetX"
+    const val bookmarkBadgeOffsetY = "bookmarkBadgeOffsetY"
     const val volumeKeyPage = "volumeKeyPage"
     const val volumeKeyPageOnPlay = "volumeKeyPageOnPlay"
     const val mouseWheelPage = "mouseWheelPage"
@@ -317,6 +320,7 @@ object PreferKey {
     const val themePref = "themePref"
     const val bookshelfSortOrder = "bookshelfSortOrder"
     const val showBottomView = "showBottomView"
+    const val usePagerTopBar = "usePagerTopBar"
     const val useFloatingBottomBar = "useFloatingBottomBar"
     const val useFloatingBottomBarLiquidGlass = "useFloatingBottomBarLiquidGlass"
     const val mangaScrollMode = "mangaScrollMode"
@@ -369,6 +373,8 @@ object PreferKey {
     const val bookshelfTitleCenter = "bookshelfTitleCenter"
     const val bookshelfTitleMaxLines = "bookshelfTitleMaxLines"
     const val bookshelfCoverShadow = "bookshelfCoverShadow"
+    const val bookshelfDimensionalShelf = "bookshelfDimensionalShelf"
+    const val bookshelfHeaderStyle = "bookshelfHeaderStyle"
     const val bookshelfSearchActionDirectToSearch = "bookshelfSearchActionDirectToSearch"
     const val bookshelfCardColor = "bookshelfCardColor"
     const val bookshelfCardColorDark = "bookshelfCardColorDark"
@@ -378,6 +384,7 @@ object PreferKey {
     const val bookshelfGridCoverWidth = "bookshelfGridCoverWidth"
     const val bookshelfGridFixedColumns = "bookshelfGridFixedColumns"
     const val bookshelfGridFixedCoverWidth = "bookshelfGridFixedCoverWidth"
+    const val bookshelfGridImmersive = "bookshelfGridImmersive"
 
 
     const val tabletInterface = "tabletInterface"
@@ -395,6 +402,7 @@ object PreferKey {
     const val navigationAnimationStyle = "navigationAnimationStyle"
     const val textAnimationLevel = "textAnimationLevel"
     const val readerSharedElementEnabled = "readerSharedElementEnabled"
+    const val eInkGlobalMode = "eInkGlobalMode"
     const val readRecordDisplayMode = "readRecordDisplayMode"
     const val replaceSortMode = "desc"
     const val readBarStyle = "readBarStyle"
@@ -510,7 +518,6 @@ object PreferKey {
 
     // Lab
     const val labEnabled = "labEnabled"
-    const val labEInkDisplay = "labEInkDisplay"
     const val labEyeProtection = "labEyeProtection"
 
     // Eye Protection

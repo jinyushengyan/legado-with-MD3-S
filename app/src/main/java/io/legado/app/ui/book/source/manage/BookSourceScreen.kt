@@ -17,9 +17,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -62,7 +64,7 @@ import io.legado.app.ui.widget.components.DraggableSelectionHandler
 import io.legado.app.ui.widget.components.GroupManageBottomSheet
 import io.legado.app.ui.widget.components.SearchBar
 import io.legado.app.ui.widget.components.alert.AppAlertDialog
-import io.legado.app.ui.widget.components.button.series.MediumTonalButton
+import io.legado.app.ui.widget.components.button.ActionChip
 import io.legado.app.ui.widget.components.button.series.SmallPlainButton
 import io.legado.app.ui.widget.components.card.ReorderableSelectionItem
 import io.legado.app.ui.widget.components.dialog.TextListInputDialog
@@ -79,11 +81,13 @@ import io.legado.app.ui.widget.components.importComponents.SourceInputDialog
 import io.legado.app.ui.widget.components.lazylist.FastScrollLazyColumn
 
 import io.legado.app.ui.widget.components.modalBottomSheet.AppModalBottomSheet
+import io.legado.app.ui.widget.components.modalBottomSheet.SheetAction
 import io.legado.app.ui.widget.components.rules.RuleListScaffold
 import io.legado.app.ui.widget.components.settingItem.SettingItem
 import io.legado.app.ui.widget.components.settingItem.SwitchSettingItem
 import io.legado.app.ui.widget.components.text.AppText
 import io.legado.app.ui.widget.components.topbar.TopBarActionButton
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.collectLatest
@@ -314,6 +318,7 @@ fun BookSourceScreen(
         show = showCustomGroup,
         initialGroup = importSuccess?.customGroup.orEmpty(),
         initialAdd = importSuccess?.isAddGroup == true,
+        groups = state.groups,
         onDismissRequest = { showCustomGroup = false },
         onConfirm = { group, add ->
             showCustomGroup = false
@@ -769,6 +774,7 @@ private fun BookSourceImportGroupDialog(
     show: Boolean,
     initialGroup: String,
     initialAdd: Boolean,
+    groups: ImmutableList<String>,
     onDismissRequest: () -> Unit,
     onConfirm: (String, Boolean) -> Unit,
 ) {
@@ -787,6 +793,20 @@ private fun BookSourceImportGroupDialog(
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                 )
+                val query = group.trim()
+                val suggestions = remember(groups, query) {
+                    groups.filter { it != query && it.contains(query, ignoreCase = true) }
+                }
+                if (suggestions.isNotEmpty()) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(suggestions, key = { it }) { suggestion ->
+                            ActionChip(
+                                label = suggestion,
+                                onClick = { group = suggestion },
+                            )
+                        }
+                    }
+                }
                 SwitchSettingItem(
                     title = stringResource(R.string.add_group),
                     checked = add,
@@ -815,20 +835,16 @@ private fun CheckBookSourceSheet(
         data = sourceIds,
         onDismissRequest = onDismissRequest,
         title = stringResource(R.string.check_book_source),
-        startAction = {
-            MediumTonalButton(
-                icon = AppIcons.Settings,
-                contentDescription = stringResource(R.string.check_source_config),
-                onClick = onOpenSettings,
-            )
-        },
-        endAction = {
-            MediumTonalButton(
-                icon = AppIcons.Check,
-                contentDescription = stringResource(R.string.check_book_source),
-                onClick = { sourceIds?.let { onConfirm(it, keyword.trim(), options) } },
-            )
-        },
+        startSheetAction = SheetAction(
+            onClick = onOpenSettings,
+            icon = AppIcons.Settings,
+            contentDescription = stringResource(R.string.check_source_config),
+        ),
+        endSheetAction = SheetAction(
+            onClick = { sourceIds?.let { onConfirm(it, keyword.trim(), options) } },
+            icon = AppIcons.Check,
+            contentDescription = stringResource(R.string.check_book_source),
+        ),
     ) {
         AppTextField(
             value = keyword,

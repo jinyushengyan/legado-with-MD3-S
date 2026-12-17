@@ -93,13 +93,15 @@ object BackupConfig {
     private const val dbKeyHighlightTagRule = "highlightTagRule"
     private const val dbKeyTagGroupRule = "tagGroupRule"
     private const val dbKeyServer = "server"
+    private const val dbKeyBookSeries = "bookSeries"
 
     val dbIgnoreKeys = arrayOf(
         dbKeyBookmark, dbKeyBookRating, dbKeyBookGroup, dbKeyBookSource, dbKeyRssSource,
         dbKeyRssStar, dbKeyReplaceRule, dbKeyReadRecord, dbKeySearchHistory,
         dbKeySourceSub, dbKeyTxtTocRule, dbKeyHttpTts, dbKeyKeyboardAssists,
         dbKeyDictRule, dbKeyHomepageModules, dbKeyHomepageCustomSets,
-        dbKeyHighlightRule, dbKeyHighlightTagRule, dbKeyTagGroupRule, dbKeyServer
+        dbKeyHighlightRule, dbKeyHighlightTagRule, dbKeyTagGroupRule, dbKeyServer,
+        dbKeyBookSeries
     )
 
     val dbIgnoreTitle = arrayOf(
@@ -122,7 +124,8 @@ object BackupConfig {
         appCtx.getString(R.string.highlight_rule_config),
         appCtx.getString(R.string.highlight_tag_config),
         appCtx.getString(R.string.tag_group_rules),
-        appCtx.getString(R.string.server_config)
+        appCtx.getString(R.string.server_config),
+        appCtx.getString(R.string.bookshelf_series)
     )
 
     val backupDbIgnoreKeys = dbIgnoreKeys
@@ -282,6 +285,7 @@ object BackupConfig {
         PreferKey.composeEngine,
         PreferKey.navigationAnimationStyle,
         PreferKey.textAnimationLevel,
+        PreferKey.eInkGlobalMode,
         PreferKey.customContrast,
         PreferKey.customMode,
         PreferKey.useMiuixMonet,
@@ -396,6 +400,8 @@ object BackupConfig {
         PreferKey.bookshelfTitleCenter,
         PreferKey.bookshelfTitleMaxLines,
         PreferKey.bookshelfCoverShadow,
+        PreferKey.bookshelfDimensionalShelf,
+        PreferKey.bookshelfHeaderStyle,
         PreferKey.bookshelfSearchActionDirectToSearch,
         PreferKey.bookshelfCardColor,
         PreferKey.bookshelfCardColorDark,
@@ -405,6 +411,7 @@ object BackupConfig {
         PreferKey.bookshelfGridCoverWidth,
         PreferKey.bookshelfGridFixedColumns,
         PreferKey.bookshelfGridFixedCoverWidth,
+        PreferKey.bookshelfGridImmersive,
         PreferKey.bookshelfRefreshingLimit,
         PreferKey.bookshelfShowIntro,
         PreferKey.bookshelfShowTag,

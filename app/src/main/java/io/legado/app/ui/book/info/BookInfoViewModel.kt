@@ -59,8 +59,8 @@ import io.legado.app.help.book.addType
 import io.legado.app.help.book.getDisplayTagList
 import io.legado.app.help.book.getExportFileName
 import io.legado.app.help.book.isLocal
+import io.legado.app.help.book.supportsOrphanRecovery
 import io.legado.app.help.book.isNotShelf
-import io.legado.app.help.book.isSameNameAuthor
 import io.legado.app.help.book.isWebFile
 import io.legado.app.help.book.parseHighlightedTags
 import io.legado.app.help.book.removeType
@@ -914,15 +914,10 @@ class BookInfoViewModel(
             if (book.order == 0) {
                 book.order = bookRepository.getMinOrder() - 1
             }
-            bookRepository.getBook(book.name, book.author)?.let {
-                book.durChapterIndex = it.durChapterIndex
-                book.durChapterPos = it.durChapterPos
-                book.durChapterTitle = it.durChapterTitle
-            }
-            book.save()
+            bookRepository.savePreservingReadingProgress(book)
             if (ReadBook.isCurrentBook(book)) {
                 ReadBook.replaceCurrentBook(book)
-            } else if (AudioPlay.book?.isSameNameAuthor(book) == true) {
+            } else if (AudioPlay.book?.bookUrl == book.bookUrl) {
                 AudioPlay.book = book
             }
             book
@@ -989,7 +984,7 @@ class BookInfoViewModel(
     private fun applyBookOnShelf(book: Book) {
         if (ReadBook.isCurrentBook(book)) {
             ReadBook.replaceCurrentBook(book)
-        } else if (AudioPlay.book?.isSameNameAuthor(book) == true) {
+        } else if (AudioPlay.book?.bookUrl == book.bookUrl) {
             AudioPlay.book = book
         }
         currentBook = book
@@ -1185,14 +1180,14 @@ class BookInfoViewModel(
             }
             WebBook.getBookInfo(scope, source, book, canReName = canReName)
                 .onSuccess(IO) { loadedBook ->
-                    val dbBook = bookRepository.getBook(loadedBook.name, loadedBook.author)
+                    val dbBook = bookRepository.getBook(loadedBook.bookUrl)
                     if (!inBookshelf && dbBook != null && !dbBook.isNotShelf && dbBook.origin == loadedBook.origin) {
                         dbBook.updateTo(loadedBook)
                         inBookshelf = true
                     }
                     currentBook = loadedBook
                     if (inBookshelf) {
-                        loadedBook.save()
+                        bookRepository.savePreservingReadingProgress(loadedBook)
                     }
                     // 爬取后的身份最可信（canReName 可能改写书名/作者），重算一次
                     refreshShelfDuplicates(loadedBook)
@@ -1384,7 +1379,7 @@ class BookInfoViewModel(
                         }
                         bookRepository.deleteChaptersByBook(oldBook.bookUrl)
                         bookRepository.insertChapters(*chapters.toTypedArray())
-                        ReadBook.onChapterListUpdated(book)
+                        ReadBook.onChapterListUpdated(book, oldBook.bookUrl)
                     }
                     currentBook = book
                     currentChapterList = chapters
@@ -1646,6 +1641,11 @@ class BookInfoViewModel(
                 )
             )
 
+            BookInfoMenuAction.CacheRecovery -> {
+                if (book.supportsOrphanRecovery) {
+                    emitEffect(BookInfoEffect.OpenCacheRecovery(book.bookUrl))
+                }
+            }
             BookInfoMenuAction.ShowLog -> showAppLog()
             BookInfoMenuAction.TogglePrivate -> toggleBookPrivate()
         }
