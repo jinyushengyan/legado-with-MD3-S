@@ -24,24 +24,55 @@ data class MainUiState(
     val navIconExploreSelected: String = "",
     val navIconRssSelected: String = "",
     val navIconMySelected: String = "",
+    val navIconHomeNight: String = "",
+    val navIconBookshelfNight: String = "",
+    val navIconExploreNight: String = "",
+    val navIconRssNight: String = "",
+    val navIconMyNight: String = "",
+    val navIconHomeNightSelected: String = "",
+    val navIconBookshelfNightSelected: String = "",
+    val navIconExploreNightSelected: String = "",
+    val navIconRssNightSelected: String = "",
+    val navIconMyNightSelected: String = "",
     val deepPersonalizationActive: Boolean = false,
     val secondaryThemeColor: Int = 0,
     val secondaryThemeColorNight: Int = 0,
 ) {
-    fun customIconPath(destination: MainDestination): String = when (destination) {
-        MainDestination.Home -> navIconHome
-        MainDestination.Bookshelf -> navIconBookshelf
-        MainDestination.Explore -> navIconExplore
-        MainDestination.Rss -> navIconRss
-        MainDestination.My -> navIconMy
+    /** 夜间图标为空时回退到日间同一槽位，避免深色模式下图标变空白。 */
+    fun customIconPath(destination: MainDestination, dark: Boolean = false): String {
+        val dayPath = when (destination) {
+            MainDestination.Home -> navIconHome
+            MainDestination.Bookshelf -> navIconBookshelf
+            MainDestination.Explore -> navIconExplore
+            MainDestination.Rss -> navIconRss
+            MainDestination.My -> navIconMy
+        }
+        if (!dark) return dayPath
+        return when (destination) {
+            MainDestination.Home -> navIconHomeNight
+            MainDestination.Bookshelf -> navIconBookshelfNight
+            MainDestination.Explore -> navIconExploreNight
+            MainDestination.Rss -> navIconRssNight
+            MainDestination.My -> navIconMyNight
+        }.ifEmpty { dayPath }
     }
 
-    fun selectedCustomIconPath(destination: MainDestination): String = when (destination) {
-        MainDestination.Home -> navIconHomeSelected
-        MainDestination.Bookshelf -> navIconBookshelfSelected
-        MainDestination.Explore -> navIconExploreSelected
-        MainDestination.Rss -> navIconRssSelected
-        MainDestination.My -> navIconMySelected
+    fun selectedCustomIconPath(destination: MainDestination, dark: Boolean = false): String {
+        val dayPath = when (destination) {
+            MainDestination.Home -> navIconHomeSelected
+            MainDestination.Bookshelf -> navIconBookshelfSelected
+            MainDestination.Explore -> navIconExploreSelected
+            MainDestination.Rss -> navIconRssSelected
+            MainDestination.My -> navIconMySelected
+        }
+        if (!dark) return dayPath
+        return when (destination) {
+            MainDestination.Home -> navIconHomeNightSelected
+            MainDestination.Bookshelf -> navIconBookshelfNightSelected
+            MainDestination.Explore -> navIconExploreNightSelected
+            MainDestination.Rss -> navIconRssNightSelected
+            MainDestination.My -> navIconMyNightSelected
+        }.ifEmpty { dayPath }
     }
 }
 

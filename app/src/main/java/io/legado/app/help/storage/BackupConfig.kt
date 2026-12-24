@@ -373,6 +373,16 @@ object BackupConfig {
         PreferKey.navIconExploreSelected,
         PreferKey.navIconRssSelected,
         PreferKey.navIconMySelected,
+        PreferKey.navIconHomeNight,
+        PreferKey.navIconBookshelfNight,
+        PreferKey.navIconExploreNight,
+        PreferKey.navIconRssNight,
+        PreferKey.navIconMyNight,
+        PreferKey.navIconHomeNightSelected,
+        PreferKey.navIconBookshelfNightSelected,
+        PreferKey.navIconExploreNightSelected,
+        PreferKey.navIconRssNightSelected,
+        PreferKey.navIconMyNightSelected,
     )
 
     private val bookshelfPrefKeys = arrayOf(
