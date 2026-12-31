@@ -86,6 +86,29 @@ internal object LocalPdfManga {
                 file.isFile && file.length() > 0L
             }
 
+    /** 删除某本书的全部渲染缓存（含旧文件指纹与中断残留），供清理缓存/移除书架调用。 */
+    fun evict(bookUrl: String): Boolean = evict(defaultCacheRoot(), bookUrl)
+
+    internal fun evict(cacheRoot: File, bookUrl: String): Boolean {
+        val parent = File(cacheRoot, CACHE_DIR_NAME)
+        val prefix = bookCachePrefix(bookUrl)
+        var deleted = false
+        parent.listFiles()?.forEach { entry ->
+            if (entry.name.startsWith("$prefix-") && entry.deleteRecursively()) {
+                deleted = true
+            }
+        }
+        return deleted
+    }
+
+    /** 清空全部 PDF 渲染缓存，供全量清理缓存调用。 */
+    fun clearAll(): Boolean = clearAll(defaultCacheRoot())
+
+    internal fun clearAll(cacheRoot: File): Boolean =
+        File(cacheRoot, CACHE_DIR_NAME).deleteRecursively()
+
+    private fun defaultCacheRoot(): File = File(appCtx.cacheDir, "local-manga")
+
     private fun pageFile(dir: File, pageNumber: Int): File =
         File(dir, pageFileName(pageNumber))
 

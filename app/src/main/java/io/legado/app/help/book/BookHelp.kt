@@ -26,6 +26,7 @@ import io.legado.app.help.http.okHttpClient
 import io.legado.app.model.ParagraphBubbleRenderer
 import io.legado.app.model.analyzeRule.AnalyzeUrl
 import io.legado.app.model.localBook.LocalBook
+import io.legado.app.model.localBook.LocalPdfManga
 import io.legado.app.model.localBook.MarkdownFile
 import io.legado.app.model.localBook.MarkdownImageSource
 import io.legado.app.model.localBook.TextFile
@@ -137,11 +138,13 @@ object BookHelp {
 
     fun clearCache() {
         deleteImageCacheDirectory(File(FileUtils.getPath(downloadDir, cacheFolderName)))
+        LocalPdfManga.clearAll()
     }
 
     fun clearCache(book: Book) {
         val filePath = FileUtils.getPath(downloadDir, cacheFolderName, book.getFolderName())
         deleteImageCacheDirectory(File(filePath))
+        LocalPdfManga.evict(book.bookUrl)
         if (book.isMarkdown) MarkdownFile.clear()
     }
 

@@ -59,6 +59,36 @@ class LocalPdfMangaTest {
     }
 
     @Test
+    fun `evict removes only the target book cache and clearAll empties pdf cache`() {
+        val cacheRoot = Files.createTempDirectory("pdf-cache-evict").toFile()
+        try {
+            val urlA = "content://x/a.pdf"
+            val urlB = "content://x/b.pdf"
+            val prefixA = LocalPdfManga.bookCachePrefix(urlA)
+            val prefixB = LocalPdfManga.bookCachePrefix(urlB)
+            val parent = File(cacheRoot, "pdf-cache")
+            val dirA = File(parent, "$prefixA-oldstamp").apply { mkdirs() }
+            File(dirA, "0001.jpg").writeBytes(byteArrayOf(1))
+            // 同一本书旧指纹的残留与中断临时目录也应一起清掉
+            File(parent, "$prefixA-tmp").apply { mkdirs() }
+            val dirB = File(parent, "$prefixB-keep").apply { mkdirs() }
+            File(dirB, "0001.jpg").writeBytes(byteArrayOf(1))
+
+            assertFalse(LocalPdfManga.evict(cacheRoot, "content://x/unknown.pdf"))
+            assertTrue(LocalPdfManga.evict(cacheRoot, urlA))
+            assertFalse(dirA.exists())
+            assertFalse(File(parent, "$prefixA-tmp").exists())
+            assertTrue(dirB.exists())
+            assertTrue(File(dirB, "0001.jpg").isFile)
+
+            assertTrue(LocalPdfManga.clearAll(cacheRoot))
+            assertFalse(parent.exists())
+        } finally {
+            cacheRoot.deleteRecursively()
+        }
+    }
+
+    @Test
     fun `pdf page cache key changes with file stamp but stays stable otherwise`() {
         val url = "content://com.android.externalstorage.documents/document/primary%3ABooks%2Fa.pdf"
         val key = LocalPdfManga.cacheKey(url, "100:200")
