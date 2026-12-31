@@ -36,6 +36,7 @@ import io.legado.app.help.book.isArchive
 import io.legado.app.help.book.isEpub
 import io.legado.app.help.book.isLocalManga
 import io.legado.app.help.book.isLocalMobiManga
+import io.legado.app.help.book.isLocalPdfManga
 import io.legado.app.help.book.isMarkdown
 import io.legado.app.help.book.isMobi
 import io.legado.app.help.book.isPdf
@@ -124,7 +125,7 @@ object LocalBook {
             val uri = book.bookUrl.toUri()
             if (uri.isContentScheme()) {
                 val modified = DocumentFile.fromSingleUri(appCtx, uri)?.lastModified() ?: 0L
-                if (modified != 0L || !book.isLocalManga || book.isLocalMangaArchive || book.isLocalMobiManga) {
+                if (modified != 0L || !book.isLocalManga || book.isLocalMangaArchive || book.isLocalMobiManga || book.isLocalPdfManga) {
                     return@runCatching modified
                 }
                 val readable = readableMangaDirectoryUri(uri)
@@ -140,7 +141,7 @@ object LocalBook {
 
     @Throws(TocEmptyException::class)
     fun getChapterList(book: Book): ArrayList<BookChapter> {
-        if (book.isLocalManga && !book.isLocalMobiManga) {
+        if (book.isLocalManga && !book.isLocalMobiManga && !book.isLocalPdfManga) {
             // 目录重建同样是一次书本初始化：历史导入的 CBZ 在这里补生成封面。
             LocalMangaFiles.upBookCover(book)
         }
@@ -458,6 +459,7 @@ object LocalBook {
     fun upBookInfo(book: Book) {
         when {
             book.isLocalMobiManga -> MobiFile.upBookInfo(book)
+            book.isLocalPdfManga -> PdfFile.upBookInfo(book)
             book.isLocalManga -> LocalMangaFiles.upBookCover(book)
             book.isEpub -> EpubFile.upBookInfo(book)
             book.isUmd -> UmdFile.upBookInfo(book)

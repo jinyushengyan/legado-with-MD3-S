@@ -8,9 +8,11 @@ import io.legado.app.domain.model.manga.MangaPageContent
 import io.legado.app.exception.NoStackTraceException
 import io.legado.app.help.book.getLocalUri
 import io.legado.app.help.book.isLocalMobiManga
+import io.legado.app.help.book.isLocalPdfManga
 import io.legado.app.model.localBook.LEGACY_FLAT_MANGA_CHAPTER_URL
 import io.legado.app.model.localBook.LocalMangaFiles
 import io.legado.app.model.localBook.LocalMobiManga
+import io.legado.app.model.localBook.LocalPdfManga
 import io.legado.app.model.localBook.groupLocalMangaPages
 import io.legado.app.model.localBook.isLocalMangaArchive
 import io.legado.app.model.localBook.isLocalMangaImage
@@ -32,6 +34,8 @@ internal class LocalMangaLoader(private val cacheRoot: File) : AutoCloseable {
             }
             book.isLocalMobiManga ->
                 extractedBooks.getOrPut(book.bookUrl) { extractMobi(book) }.images
+            book.isLocalPdfManga ->
+                extractedBooks.getOrPut(book.bookUrl) { extractPdf(book) }.images
             else -> buildList {
                 LocalMangaFiles.visitDirectory(book) { path, url -> add(ImageEntry(path, url())) }
             }
@@ -87,6 +91,21 @@ internal class LocalMangaLoader(private val cacheRoot: File) : AutoCloseable {
             val pages = LocalMobiManga.extractPages(book, root)
             if (pages.isEmpty()) {
                 throw NoStackTraceException("Mobi comic has no images: ${book.name}")
+            }
+            return ExtractedBook(root, pages.map { ImageEntry(it.name, it.toLocalMangaImageUrl()) })
+        } catch (error: Exception) {
+            root.deleteRecursively()
+            throw error
+        }
+    }
+
+    private fun extractPdf(book: Book): ExtractedBook {
+        cacheRoot.mkdirs()
+        val root = Files.createTempDirectory(cacheRoot.toPath(), "pdf-").toFile()
+        try {
+            val pages = LocalPdfManga.renderPages(book, root)
+            if (pages.isEmpty()) {
+                throw NoStackTraceException("Pdf comic has no pages: ${book.name}")
             }
             return ExtractedBook(root, pages.map { ImageEntry(it.name, it.toLocalMangaImageUrl()) })
         } catch (error: Exception) {
