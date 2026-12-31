@@ -6,8 +6,11 @@ import io.legado.app.help.book.isLocalManga
 import io.legado.app.help.book.isLocalPdfManga
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
+import java.nio.file.Files
 
 class LocalPdfMangaTest {
 
@@ -37,5 +40,33 @@ class LocalPdfMangaTest {
         assertFalse(pdfImage.copy(type = BookType.text).isLocalPdfManga)
         assertFalse(pdfImage.copy(originName = "a.epub").isLocalPdfManga)
         assertFalse(pdfImage.copy(originName = "a.mobi").isLocalPdfManga)
+    }
+
+    @Test
+    fun `pdf page cache is complete only when every page file is non-empty`() {
+        val dir = Files.createTempDirectory("pdf-cache-test").toFile()
+        try {
+            assertFalse(LocalPdfManga.isComplete(dir, 2))
+            File(dir, LocalPdfManga.pageFileName(1)).writeBytes(byteArrayOf(1))
+            File(dir, LocalPdfManga.pageFileName(2)).writeBytes(byteArrayOf(2))
+            assertTrue(LocalPdfManga.isComplete(dir, 2))
+            assertFalse(LocalPdfManga.isComplete(dir, 3))
+            File(dir, LocalPdfManga.pageFileName(2)).writeBytes(ByteArray(0))
+            assertFalse(LocalPdfManga.isComplete(dir, 2))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `pdf page cache key changes with file stamp but stays stable otherwise`() {
+        val url = "content://com.android.externalstorage.documents/document/primary%3ABooks%2Fa.pdf"
+        val key = LocalPdfManga.cacheKey(url, "100:200")
+        assertEquals(key, LocalPdfManga.cacheKey(url, "100:200"))
+        assertNotEquals(key, LocalPdfManga.cacheKey(url, "100:201"))
+        assertNotEquals(key, LocalPdfManga.cacheKey("content://x/b.pdf", "100:200"))
+        assertTrue(key.startsWith(LocalPdfManga.bookCachePrefix(url) + "-"))
+        assertEquals("0001.jpg", LocalPdfManga.pageFileName(1))
+        assertEquals("0148.jpg", LocalPdfManga.pageFileName(148))
     }
 }

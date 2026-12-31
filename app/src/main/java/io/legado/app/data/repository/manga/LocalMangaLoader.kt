@@ -101,25 +101,30 @@ internal class LocalMangaLoader(private val cacheRoot: File) : AutoCloseable {
 
     private fun extractPdf(book: Book): ExtractedBook {
         cacheRoot.mkdirs()
-        val root = Files.createTempDirectory(cacheRoot.toPath(), "pdf-").toFile()
-        try {
-            val pages = LocalPdfManga.renderPages(book, root)
-            if (pages.isEmpty()) {
-                throw NoStackTraceException("Pdf comic has no pages: ${book.name}")
-            }
-            return ExtractedBook(root, pages.map { ImageEntry(it.name, it.toLocalMangaImageUrl()) })
-        } catch (error: Exception) {
-            root.deleteRecursively()
-            throw error
+        val pages = LocalPdfManga.cachedPages(book, cacheRoot)
+        if (pages.isEmpty()) {
+            throw NoStackTraceException("Pdf comic has no pages: ${book.name}")
         }
+        // 页面落盘在跨会话保留的 pdf-cache 目录：关闭阅读器不删除，再次打开同一文件直接复用
+        return ExtractedBook(
+            pages.first().parentFile ?: cacheRoot,
+            pages.map { ImageEntry(it.name, it.toLocalMangaImageUrl()) },
+            deleteOnClose = false,
+        )
     }
 
     @Synchronized
     override fun close() {
-        extractedBooks.values.forEach { it.root.deleteRecursively() }
+        extractedBooks.values.forEach { extracted ->
+            if (extracted.deleteOnClose) extracted.root.deleteRecursively()
+        }
         extractedBooks.clear()
     }
 
-    private data class ExtractedBook(val root: File, val images: List<ImageEntry>)
+    private data class ExtractedBook(
+        val root: File,
+        val images: List<ImageEntry>,
+        val deleteOnClose: Boolean = true,
+    )
     private data class ImageEntry(val path: String, val url: String)
 }

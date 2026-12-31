@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import android.provider.DocumentsContract
 import androidx.core.graphics.createBitmap
 import io.legado.app.data.entities.Book
 import io.legado.app.help.book.getLocalUri
@@ -13,6 +14,7 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.IOException
+import java.security.MessageDigest
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -26,32 +28,29 @@ internal object LocalPdfManga {
     /** 单页渲染后最长边像素；2400² 的 ARGB 位图约 23MB，逐页渲染并及时回收。 */
     private const val MAX_PAGE_LONG_SIDE = 2400
     private const val JPEG_QUALITY = 88
+    private const val CACHE_DIR_NAME = "pdf-cache"
+    private const val CACHE_VERSION = 1
 
     /** 返回 PDF 总页数；文件打不开或加密时抛出异常。 */
     fun pageCount(book: Book): Int = withRenderer(book) { renderer -> renderer.pageCount }
 
-    /** 把每一页渲染成 JPEG 写入 [targetDir]（0001.jpg…），返回按页序排列的文件列表。 */
-    fun renderPages(book: Book, targetDir: File): List<File> {
-        if (!targetDir.isDirectory && !targetDir.mkdirs()) {
-            throw IOException("无法创建 PDF 漫画缓存目录: ${targetDir.path}")
-        }
+    /**
+     * 返回按页序排列的页面文件（0001.jpg…）。首次渲染整本 PDF 写入
+     * [cacheRoot]/pdf-cache/<key>/，之后同一文件再次打开直接复用，不再重新渲染。
+     */
+    fun cachedPages(book: Book, cacheRoot: File): List<File> {
         return withRenderer(book) { renderer ->
-            (0 until renderer.pageCount).map { index ->
-                val file = File(targetDir, "%04d.jpg".format(Locale.ROOT, index + 1))
-                renderer.openPage(index).use { page ->
-                    val (width, height) = renderSize(page.width, page.height)
-                    val bitmap = createBitmap(width, height)
-                    try {
-                        bitmap.eraseColor(Color.WHITE)
-                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                        FileOutputStream(file).use { out ->
-                            bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
-                        }
-                    } finally {
-                        bitmap.recycle()
-                    }
+            val count = renderer.pageCount
+            if (count <= 0) {
+                emptyList()
+            } else {
+                val prefix = bookCachePrefix(book.bookUrl)
+                val dir = File(File(cacheRoot, CACHE_DIR_NAME), cacheKey(book.bookUrl, fileStamp(book)))
+                if (!isComplete(dir, count)) {
+                    renderToCache(renderer, dir, count)
+                    removeStaleCaches(dir.parentFile, prefix, dir)
                 }
-                file
+                (1..count).map { pageFile(dir, it) }
             }
         }
     }
@@ -69,6 +68,105 @@ internal object LocalPdfManga {
             (pageHeight * scale).roundToInt().coerceAtLeast(1),
         )
     }
+
+    internal fun pageFileName(pageNumber: Int): String =
+        "%04d.jpg".format(Locale.ROOT, pageNumber)
+
+    internal fun bookCachePrefix(bookUrl: String): String = sha256(bookUrl).take(16)
+
+    internal fun cacheKey(bookUrl: String, stamp: String): String {
+        val content = "v$CACHE_VERSION|$MAX_PAGE_LONG_SIDE|$JPEG_QUALITY|$bookUrl|$stamp"
+        return "${bookCachePrefix(bookUrl)}-${sha256(content).take(16)}"
+    }
+
+    internal fun isComplete(dir: File, pageCount: Int): Boolean =
+        pageCount > 0 && dir.isDirectory &&
+            (1..pageCount).all { pageNumber ->
+                val file = pageFile(dir, pageNumber)
+                file.isFile && file.length() > 0L
+            }
+
+    private fun pageFile(dir: File, pageNumber: Int): File =
+        File(dir, pageFileName(pageNumber))
+
+    private fun renderToCache(renderer: PdfRenderer, target: File, pageCount: Int) {
+        val parent = target.parentFile
+            ?: throw IOException("无效的 PDF 漫画缓存目录: ${target.path}")
+        if (!parent.isDirectory && !parent.mkdirs()) {
+            throw IOException("无法创建 PDF 漫画缓存目录: ${parent.path}")
+        }
+        val temp = File(parent, target.name + ".tmp-" + System.nanoTime())
+        try {
+            if (!temp.mkdirs()) {
+                throw IOException("无法创建 PDF 漫画临时目录: ${temp.path}")
+            }
+            for (index in 0 until pageCount) {
+                renderPage(renderer, index, pageFile(temp, index + 1))
+            }
+            if (target.exists()) target.deleteRecursively()
+            if (!temp.renameTo(target)) {
+                throw IOException("无法写入 PDF 漫画缓存目录: ${target.path}")
+            }
+        } catch (error: Exception) {
+            temp.deleteRecursively()
+            throw error
+        }
+    }
+
+    private fun renderPage(renderer: PdfRenderer, index: Int, file: File) {
+        renderer.openPage(index).use { page ->
+            val (width, height) = renderSize(page.width, page.height)
+            val bitmap = createBitmap(width, height)
+            try {
+                bitmap.eraseColor(Color.WHITE)
+                page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                FileOutputStream(file).use { out ->
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
+                }
+            } finally {
+                bitmap.recycle()
+            }
+        }
+    }
+
+    /** 删除同一本书旧文件指纹（或中断残留）的缓存目录，只保留本次使用的 [keep]。 */
+    private fun removeStaleCaches(parent: File?, prefix: String, keep: File) {
+        parent?.listFiles()?.forEach { sibling ->
+            if (sibling != keep && sibling.name.startsWith(prefix)) {
+                sibling.deleteRecursively()
+            }
+        }
+    }
+
+    /** 源文件大小与修改时间；文件变化后缓存 key 随之变化，不会复用过期页面。 */
+    private fun fileStamp(book: Book): String {
+        val uri = book.getLocalUri()
+        if (!uri.isContentScheme()) {
+            val path = uri.path ?: return "no-path"
+            val file = File(path)
+            return "${file.length()}:${file.lastModified()}"
+        }
+        val stamp = runCatching {
+            appCtx.contentResolver.query(
+                uri,
+                arrayOf(
+                    DocumentsContract.Document.COLUMN_SIZE,
+                    DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+                ),
+                null,
+                null,
+                null,
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) "${cursor.getLong(0)}:${cursor.getLong(1)}" else null
+            }
+        }.getOrNull()
+        return stamp ?: "no-stamp"
+    }
+
+    private fun sha256(value: String): String =
+        MessageDigest.getInstance("SHA-256")
+            .digest(value.toByteArray(Charsets.UTF_8))
+            .joinToString("") { byte -> "%02x".format(Locale.ROOT, byte.toInt() and 0xff) }
 
     private fun <T> withRenderer(book: Book, block: (PdfRenderer) -> T): T {
         val uri = book.getLocalUri()
