@@ -22,6 +22,7 @@ import io.legado.app.help.book.BookHelp
 import io.legado.app.help.book.isLocal
 import io.legado.app.help.book.isLocalManga
 import io.legado.app.help.book.isLocalMobiManga
+import io.legado.app.help.book.isLocalPdfManga
 import io.legado.app.help.book.isLocalModified
 import io.legado.app.help.book.readSimulating
 import io.legado.app.help.book.simulatedTotalChapterNum
@@ -74,7 +75,7 @@ class MangaReaderDataRepository(
             database.bookDao.getBook(bookUrl)
         }) ?: throw NoStackTraceException(application.getString(R.string.no_book))
         if (book.isLocal) {
-            if (book.isLocalManga && !book.isLocalMangaArchive && !book.isLocalMobiManga) {
+            if (book.isLocalManga && !book.isLocalMangaArchive && !book.isLocalMobiManga && !book.isLocalPdfManga) {
                 LocalMangaFiles.checkDirectory(book)
             } else {
                 LocalBook.getBookInputStream(book).use { }

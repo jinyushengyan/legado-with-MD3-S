@@ -82,6 +82,10 @@ val Book.isLocalManga: Boolean
 val Book.isLocalMobiManga: Boolean
     get() = isLocal && isImage && isMobi
 
+/** 手改成图片类型的本地 PDF：漫画阅读器按逐页渲染出的整页图片分页。 */
+val Book.isLocalPdfManga: Boolean
+    get() = isLocal && isImage && isPdf
+
 /**
  * 阅读器统一分流（书架 / 详情页 / 各入口共用，勿再手写条件）：
  * - 本地漫画恒进漫画阅读器——旧阅读器无法读取图片目录，不受 showMangaUi 开关影响；

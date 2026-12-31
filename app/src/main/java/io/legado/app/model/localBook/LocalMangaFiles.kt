@@ -14,6 +14,7 @@ import io.legado.app.help.book.getLocalUri
 import io.legado.app.help.book.isArchive
 import io.legado.app.help.book.isImage
 import io.legado.app.help.book.isLocalMobiManga
+import io.legado.app.help.book.isLocalPdfManga
 import io.legado.app.utils.AlphanumComparator
 import io.legado.app.utils.FileDoc
 import io.legado.app.utils.compress.LibArchiveUtils
@@ -54,6 +55,18 @@ internal object LocalMangaFiles {
         if (book.isLocalMobiManga) {
             // MOBI 漫画没有目录结构，全部内嵌图片合成一章扁平阅读。
             if (LocalMobiManga.imageIndices(book).isEmpty()) throw emptyMangaToc()
+            return listOf(
+                BookChapter(
+                    url = "local-manga://chapter/v2/0",
+                    title = book.name,
+                    bookUrl = book.bookUrl,
+                    index = 0,
+                )
+            )
+        }
+        if (book.isLocalPdfManga) {
+            // PDF 漫画按整页渲染，同样没有目录结构，全部页合成一章扁平阅读。
+            if (LocalPdfManga.pageCount(book) <= 0) throw emptyMangaToc()
             return listOf(
                 BookChapter(
                     url = "local-manga://chapter/v2/0",
